@@ -155,7 +155,7 @@ class DiscoveryManager:
             last = self.state.get("last_scan") or {}
             if self.scan_thread and self.scan_thread.is_alive():
                 return {"scan_id": last.get("scan_id"), "state": "running", "already_running": True}
-            if not force and now - self.last_manual_scan < MANUAL_SCAN_COOLDOWN:
+            if now - self.last_manual_scan < MANUAL_SCAN_COOLDOWN:
                 raise RuntimeError("A manual scan was recently started. Please wait before scanning again.")
             self.last_manual_scan = now
             scan_id = "scan_" + uuid.uuid4().hex[:16]
