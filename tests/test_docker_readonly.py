@@ -37,6 +37,7 @@ class DockerReadonlyTests(unittest.TestCase):
             "State": {"Running": True, "Status": "running",
                       "ExitCode": 0, "Health": {"Status": "healthy"},
                       "StartedAt": "2026-12-06T00:00:00Z"},
+            "RestartCount": 2,
             "NetworkSettings": {
                 "Ports": {"8096/tcp": [{"HostIp": "127.0.0.1", "HostPort": "8096"}]},
                 "Networks": {"bridge": {}, "media-net": {}},
