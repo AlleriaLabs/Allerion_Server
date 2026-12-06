@@ -13,6 +13,7 @@ import auth_manager
 import jellyfin_analytics
 import fcm_notifications
 import service_discovery
+import docker_readonly
 from collections import deque
 from datetime import datetime, timedelta, timezone
 try:
@@ -988,12 +989,18 @@ def container_inventory():
     items = []
     for row in rows[:100]:
         names = row.get("Names") or []
+        status_text = (row.get("Status") or "")[:120]
+        status_lower = status_text.lower()
+        health_state = ("healthy" if "(healthy)" in status_lower else
+                        "unhealthy" if "(unhealthy)" in status_lower else
+                        "starting" if "health: starting" in status_lower else "not_checked")
         items.append({
             "id": row.get("Id", "")[:12],
             "name": (names[0].lstrip("/") if names else row.get("Id", "")[:12])[:120],
             "image": (row.get("Image") or "")[:160],
             "state": row.get("State", "unknown"),
-            "status": (row.get("Status") or "")[:120],
+            "status": status_text,
+            "health_state": health_state,
             "ports": [
                 {"private_port": p.get("PrivatePort"), "public_port": p.get("PublicPort"),
                  "type": p.get("Type", "tcp")}
@@ -1959,9 +1966,14 @@ class Handler(BaseHTTPRequestHandler):
                 payload = process_inventory(parse_qs(u.query).get("limit", ["30"])[0])
             elif u.path == "/api/containers":
                 payload = container_inventory()
+            elif u.path == "/api/docker/status":
+                payload = docker_readonly.engine_status(docker_request, container_inventory)
             elif u.path.startswith("/api/containers/") and u.path.endswith("/stats"):
                 container_id = u.path[len("/api/containers/"):-len("/stats")].strip("/")
                 payload = container_stats(container_id)
+            elif u.path.startswith("/api/containers/"):
+                container_id = u.path[len("/api/containers/"):].strip("/")
+                payload = docker_readonly.container_details(container_id, docker_request)
             elif u.path == "/api/services":
                 payload = service_inventory()
             elif u.path == "/api/discovery/status":
