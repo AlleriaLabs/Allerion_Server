@@ -12,4 +12,5 @@ COPY auth_manager.py .
 COPY console.html .
 COPY jellyfin_analytics.py .
 COPY fcm_notifications.py .
+COPY service_discovery.py .
 CMD ["python3", "-u", "server_monitor.py"]

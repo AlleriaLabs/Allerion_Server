@@ -2,7 +2,7 @@ name: Allerion Backend Validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/auto-discovery-phase-2]
   push:
     branches: [main]
   workflow_dispatch:
@@ -25,9 +25,12 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install runtime test dependency
+        run: python -m pip install psutil
+
       - name: Check Python and shell syntax
         run: |
-          python -m py_compile server_monitor.py auth_manager.py jellyfin_analytics.py
+          python -m py_compile server_monitor.py auth_manager.py jellyfin_analytics.py service_discovery.py
           python -m unittest discover -s tests -v
           bash -n install.sh backup.sh update.sh configure.sh uninstall.sh
 
@@ -71,6 +74,40 @@ jobs:
             -H "X-Token: $TOKEN" http://127.0.0.1:8081/api/capabilities)
           test "$authorized" = "200"
           python -c "import json; d=json.load(open('/tmp/capabilities.json')); assert d['api_version'] == 2; assert 'features' in d"
+
+      - name: Verify authenticated automatic service discovery API
+        run: |
+          code=$(curl --silent --output /tmp/discovery-unauthorized.json --write-out '%{http_code}' http://127.0.0.1:8081/api/discovery/status)
+          test "$code" = "401"
+          code=$(curl --silent --output /tmp/discovery-status.json --write-out '%{http_code}' -H "X-Token: $TOKEN" http://127.0.0.1:8081/api/discovery/status)
+          test "$code" = "200"
+          python -c "import json; d=json.load(open('/tmp/discovery-status.json')); assert d['schema_version'] == 1; assert 'collectors' in d"
+          code=$(curl --silent --output /tmp/discovery-services.json --write-out '%{http_code}' -H "X-Token: $TOKEN" http://127.0.0.1:8081/api/discovery/services)
+          test "$code" = "200"
+          python -c "import json; d=json.load(open('/tmp/discovery-services.json')); assert d['schema_version'] == 1; assert isinstance(d['items'], list)"
+          code=$(curl --silent --output /tmp/discovery-scan.json --write-out '%{http_code}' -H "X-Token: $TOKEN" -H "Content-Type: application/json" -d '{"force":false}' http://127.0.0.1:8081/api/discovery/scan)
+          test "$code" = "202"
+          python - <<'PY'
+          import json, time, urllib.request
+          token = "allerion-ci-smoke-token"
+          scan_id = json.load(open("/tmp/discovery-scan.json"))["scan_id"]
+          request = urllib.request.Request(
+              "http://127.0.0.1:8081/api/discovery/scans/" + scan_id,
+              headers={"X-Token": token},
+          )
+          for _ in range(20):
+              try:
+                  with urllib.request.urlopen(request, timeout=3) as response:
+                      result = json.load(response)
+                  if result.get("state") in ("completed", "failed"):
+                      assert result.get("scan_id") == scan_id
+                      break
+              except Exception:
+                  pass
+              time.sleep(1)
+          else:
+              raise SystemExit("discovery scan did not finish")
+          PY
 
       - name: Verify core monitoring endpoints
         run: |
