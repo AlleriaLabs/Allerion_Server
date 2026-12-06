@@ -37,6 +37,7 @@ def engine_status(docker_request, inventory):
         "running_count": sum(state == "running" for state in states),
         "stopped_count": sum(state not in ("running", "restarting", "paused") for state in states),
         "source": "Docker Engine API",
+        "read_only": True,
     }
 
 
