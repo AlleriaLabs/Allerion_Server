@@ -2,7 +2,7 @@ name: Allerion Backend Validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/auto-discovery-phase-2]
   push:
     branches: [main]
   workflow_dispatch:
