@@ -280,7 +280,9 @@ class DiscoveryManager:
                     "service_type": service_type, "category": category,
                     "source": ["docker_container"], "discovery_state": "identified" if confidence >= 0.8 else ("unknown" if confidence == 0 else "discovered"),
                     "runtime_state": "running" if state == "running" else ("stopped" if state else "unknown"),
-                    "health_state": "not_checked", "configuration_state": "unconfigured",
+                    "health_state": (container.get("health_state") if container.get("health_state") in
+                                     ("healthy", "unhealthy", "starting") else "not_checked"),
+                    "configuration_state": "unconfigured",
                     "confidence": confidence,
                     "endpoints": [{"protocol": _safe_text(port.get("type") or "tcp", 8),
                                    "port": number, "bind_scope": "lan" if port.get("public_port") else "container",
