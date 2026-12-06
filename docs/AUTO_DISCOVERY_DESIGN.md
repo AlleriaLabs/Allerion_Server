@@ -215,5 +215,24 @@ Android consumes the normalized inventory and renders only services the backend 
 - [x] Normalized service record and API endpoints specified.
 - [x] Android consumption and backward-compatibility rules specified.
 - [x] Security and privacy constraints documented.
-- [ ] Backend implementation and automated tests (Phase 2).
+- [x] Backend implementation and automated tests (Phase 2).
 - [ ] Android UI integration (Phase 3).
+
+
+## 11. Phase 2 implementation notes
+
+The Linux-first backend implementation is provided by `service_discovery.py` and is exposed through the existing authenticated request handler.
+
+- `GET /api/discovery/status` reports platform, collector availability, and last scan.
+- `GET /api/discovery/services` returns the latest normalized inventory.
+- `POST /api/discovery/scan` queues a bounded local scan and enforces a 30-second cooldown.
+- `GET /api/discovery/scans/{scan_id}` returns the latest scan result or one of the last 20 scan summaries.
+- A first scan is queued eight seconds after backend startup.
+- Host discovery uses local listening sockets and best-effort owning process names/PIDs.
+- Docker discovery reuses the existing read-only Docker API proxy and only consumes container metadata and published ports.
+- Discovery snapshots are stored in `DATA_DIR/service_discovery.json` with owner-only file permissions and atomic replacement.
+- Collector failures are isolated; an unavailable collector is not represented as an empty successful inventory.
+- Health remains `not_checked`; port discovery does not perform application health checks.
+- No arbitrary network ranges, UDP probing, shell execution, credentials, process arguments, or environment variables are collected.
+
+Phase 2 does not add a Windows, TrueNAS, Proxmox, or Podman collector. Those remain future platform adapters.
