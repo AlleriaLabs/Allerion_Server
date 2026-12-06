@@ -12,6 +12,7 @@ import psutil
 import auth_manager
 import jellyfin_analytics
 import fcm_notifications
+import service_discovery
 from collections import deque
 from datetime import datetime, timedelta, timezone
 try:
@@ -1059,6 +1060,9 @@ def service_inventory():
     return {"items": result, "cached": False}
 
 
+DISCOVERY = service_discovery.DiscoveryManager(DATA_DIR, container_inventory)
+
+
 def mac_vendor(mac):
     """Best-effort vendor hint from a small built-in OUI map; not authoritative."""
     value = str(mac or "").lower()
@@ -1960,6 +1964,16 @@ class Handler(BaseHTTPRequestHandler):
                 payload = container_stats(container_id)
             elif u.path == "/api/services":
                 payload = service_inventory()
+            elif u.path == "/api/discovery/status":
+                payload = DISCOVERY.status()
+            elif u.path == "/api/discovery/services":
+                payload = DISCOVERY.services()
+            elif u.path.startswith("/api/discovery/scans/"):
+                scan_id = u.path.rsplit("/", 1)[-1]
+                payload = DISCOVERY.scan_details(scan_id)
+                if payload is None:
+                    self.send(404, json.dumps({"error": "scan_not_found"}), "application/json")
+                    return
             elif u.path == "/api/network/devices":
                 payload = lan_inventory()
             elif u.path == "/api/network/topology":
@@ -2069,6 +2083,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, json.dumps(out), "application/json")
             except ValueError as exc:
                 return self.send(400, json.dumps({"ok": False, "error": str(exc)}), "application/json")
+        if u.path == "/api/discovery/scan":
+            try:
+                result = DISCOVERY.request_scan(force=bool(raw_body.get("force", False)))
+                return self.send(202, json.dumps(result), "application/json")
+            except RuntimeError as exc:
+                return self.send(429, json.dumps({"error": str(exc), "code": "scan_rate_limited"}), "application/json")
         body = clean_cfg(raw_body)
         for secret in ("tuya_key", "tapo_pass"):
             if body.get(secret) == "":
