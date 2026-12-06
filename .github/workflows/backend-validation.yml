@@ -30,7 +30,7 @@ jobs:
 
       - name: Check Python and shell syntax
         run: |
-          python -m py_compile server_monitor.py auth_manager.py jellyfin_analytics.py service_discovery.py
+          python -m py_compile server_monitor.py auth_manager.py jellyfin_analytics.py service_discovery.py docker_readonly.py
           python -m unittest discover -s tests -v
           bash -n install.sh backup.sh update.sh configure.sh uninstall.sh
 
@@ -74,6 +74,16 @@ jobs:
             -H "X-Token: $TOKEN" http://127.0.0.1:8081/api/capabilities)
           test "$authorized" = "200"
           python -c "import json; d=json.load(open('/tmp/capabilities.json')); assert d['api_version'] == 2; assert 'features' in d"
+
+      - name: Verify read-only Docker management APIs
+        run: |
+          code=$(curl --silent --output /tmp/docker-unauthorized.json --write-out '%{http_code}' http://127.0.0.1:8081/api/docker/status)
+          test "$code" = "401"
+          code=$(curl --silent --output /tmp/docker-status.json --write-out '%{http_code}' -H "X-Token: $TOKEN" http://127.0.0.1:8081/api/docker/status)
+          test "$code" = "200"
+          python -c "import json; d=json.load(open('/tmp/docker-status.json')); assert isinstance(d.get('available'), bool); assert d.get('read_only', True) is True or d.get('available') is False"
+          code=$(curl --silent --output /tmp/container-details-invalid.json --write-out '%{http_code}' -H "X-Token: $TOKEN" http://127.0.0.1:8081/api/containers/invalid-id)
+          test "$code" = "400"
 
       - name: Verify authenticated automatic service discovery API
         run: |
