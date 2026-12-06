@@ -77,9 +77,11 @@ def container_details(container_id, docker_request):
 
     running = bool(state.get("Running"))
     status = _text(state.get("Status") or "unknown", 32).lower()
-    runtime_state = "running" if running else (
-        "restarting" if status == "restarting" else "stopped" if status in
-        ("created", "exited", "dead", "removing") else "unknown"
+    runtime_state = (
+        "paused" if state.get("Paused") or status == "paused" else
+        "restarting" if state.get("Restarting") or status == "restarting" else
+        "running" if running else
+        "stopped" if status in ("created", "exited", "dead", "removing") else "unknown"
     )
     return {
         "id": _text(raw.get("Id"), 64)[:12],
