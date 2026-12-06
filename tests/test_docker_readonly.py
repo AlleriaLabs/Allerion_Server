@@ -34,14 +34,14 @@ class DockerReadonlyTests(unittest.TestCase):
                 "Cmd": ["run", "--password", "secret-value"],
                 "Labels": {"com.docker.compose.project": "media", "private.token": "secret-value"},
             },
-            "State": {"Running": True, "Status": "running", "RestartCount": 2,
+            "State": {"Running": True, "Status": "running",
                       "ExitCode": 0, "Health": {"Status": "healthy"},
                       "StartedAt": "2026-12-06T00:00:00Z"},
             "NetworkSettings": {
                 "Ports": {"8096/tcp": [{"HostIp": "127.0.0.1", "HostPort": "8096"}]},
                 "Networks": {"bridge": {}, "media-net": {}},
             },
-            "Mounts": [{"Source": "/private/path", "Destination": "/config"}],
+            "Mounts": [{"Source": "/private/path", "Destination": "/config"}],\n            "RestartCount": 2,
         }
         result = docker_readonly.container_details("a" * 64, lambda _path: inspect)
         self.assertEqual(result["runtime_state"], "running")
