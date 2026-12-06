@@ -231,8 +231,13 @@ class DiscoveryManager:
                 break
             if conn.status != psutil.CONN_LISTEN or not conn.laddr:
                 continue
-            address = _safe_text(getattr(conn.laddr, "ip", conn.laddr[0]), 64)
-            port = int(getattr(conn.laddr, "port", conn.laddr[1]))
+            local_address = conn.laddr
+            address_value = getattr(local_address, "ip", None)
+            port_value = getattr(local_address, "port", None)
+            if address_value is None or port_value is None:
+                address_value, port_value = local_address[0], local_address[1]
+            address = _safe_text(address_value, 64)
+            port = int(port_value)
             protocol = "tcp" if conn.type == 1 else "udp"
             pid = conn.pid
             process_name = ""
