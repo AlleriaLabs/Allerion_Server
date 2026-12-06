@@ -44,8 +44,18 @@ class DiscoveryTests(unittest.TestCase):
         items = self.manager._container_services(containers)
         self.assertEqual(items[0]["name"], "Jellyfin")
         self.assertEqual(items[0]["runtime_state"], "running")
+        self.assertEqual(items[0]["health_state"], "not_checked")
         self.assertNotIn("environment", items[0])
         self.assertNotIn("TOKEN", str(items[0]))
+
+    def test_container_health_is_preserved_when_reported(self):
+        containers = [{
+            "id": "0123456789abcdef", "name": "media",
+            "image": "example/media:latest", "state": "running",
+            "health_state": "unhealthy", "ports": [],
+        }]
+        items = self.manager._container_services(containers)
+        self.assertEqual(items[0]["health_state"], "unhealthy")
 
     def test_status_and_service_response_schema(self):
         status = self.manager.status()
