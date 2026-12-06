@@ -2161,6 +2161,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=collector, daemon=True).start()
+    # Run a bounded local inventory shortly after startup; manual scans remain available.
+    threading.Timer(8, DISCOVERY.request_scan).start()
     jellyfin_analytics.start()
     # Automatic speed tests remain disabled; manual tests are available in the app.
     try:
