@@ -42,7 +42,7 @@ class DockerReadonlyTests(unittest.TestCase):
                 "Ports": {"8096/tcp": [{"HostIp": "127.0.0.1", "HostPort": "8096"}]},
                 "Networks": {"bridge": {}, "media-net": {}},
             },
-            "Mounts": [{"Source": "/private/path", "Destination": "/config"}],\n            "RestartCount": 2,
+            "Mounts": [{"Source": "/private/path", "Destination": "/config"}],
         }
         result = docker_readonly.container_details("a" * 64, lambda _path: inspect)
         self.assertEqual(result["runtime_state"], "running")
