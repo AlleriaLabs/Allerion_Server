@@ -149,15 +149,16 @@ class DiscoveryManager:
                     return dict(item)
         return None
 
-    def request_scan(self, force=False):
+    def request_scan(self, force=False, internal=False):
         now = time.monotonic()
         with self.lock:
             last = self.state.get("last_scan") or {}
             if self.scan_thread and self.scan_thread.is_alive():
                 return {"scan_id": last.get("scan_id"), "state": "running", "already_running": True}
-            if now - self.last_manual_scan < MANUAL_SCAN_COOLDOWN:
+            if not internal and now - self.last_manual_scan < MANUAL_SCAN_COOLDOWN:
                 raise RuntimeError("A manual scan was recently started. Please wait before scanning again.")
-            self.last_manual_scan = now
+            if not internal:
+                self.last_manual_scan = now
             scan_id = "scan_" + uuid.uuid4().hex[:16]
             self.state["last_scan"] = {"scan_id": scan_id, "state": "queued",
                                        "started_at": _utc_now(), "completed_at": None,
