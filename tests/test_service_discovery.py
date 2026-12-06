@@ -50,9 +50,9 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_container_health_is_preserved_when_reported(self):
         containers = [{
-            "id": "0123456789abcdef", "name": "media",
-            "image": "example/media:latest", "state": "running",
-            "health_state": "unhealthy", "ports": [],
+            "id": "0123456789abcdef", "name": "jellyfin",
+            "image": "jellyfin/jellyfin:latest", "state": "running",
+            "health_state": "unhealthy", "ports": [{"private_port": 8096, "type": "tcp"}],
         }]
         items = self.manager._container_services(containers)
         self.assertEqual(items[0]["health_state"], "unhealthy")
